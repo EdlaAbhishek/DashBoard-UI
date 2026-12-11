@@ -30,7 +30,7 @@ Available scripts:
 
 ```text
 ├── docs/
-│   ├── demo/                        # 20s motion graphics demo (MP4 + poster)
+│   ├── demo/                        # 20s motion demo (inline WebP preview, 1080p MP4, poster)
 │   └── screenshots/                 # Desktop & mobile verification captures
 ├── public/
 │   ├── fonts/                       # Self-hosted Public Sans & JetBrains Mono
@@ -60,9 +60,9 @@ Available scripts:
 
 > **Live Link:** _Add your deployed Vercel URL here after importing the repo_
 
-- **Motion Demo Video (`20s`, `1920×1080`):** [Watch `cadence-studio-demo.mp4`](docs/demo/cadence-studio-demo.mp4)
+- **20s Motion Demo Preview** ([Download full `1080p` MP4 with audio](https://github.com/EdlaAbhishek/DashBoard-UI/raw/main/docs/demo/cadence-studio-demo.mp4))
 
-[![Watch Cadence Studio 20s demo video](docs/demo/cadence-studio-poster.jpg)](docs/demo/cadence-studio-demo.mp4)
+![Cadence Studio 20s motion demo](docs/demo/cadence-studio-preview.webp)
 
 | Desktop Overview (`1440×900`) | Cue Inspector & Prompt Copy | Mobile Responsive (`390×844`) |
 | --- | --- | --- |
