@@ -85,19 +85,3 @@ I built Cadence as a modular **React 19 + TypeScript + Vite** SPA styled with **
 1. **Live integrations:** Connect GitHub Releases, Linear, or Jira webhooks with persistent storage instead of local in-memory state.
 2. **Shareable views & exports:** Sync active filters to URL query params (`?horizon=upcoming&platform=iOS`) and add Markdown/CSV changelog export.
 3. **Team sign-offs & conflict alerts:** Support multi-reviewer checklist approvals and highlight overlapping release dates targeting the same platform.
-
----
-
-## Vercel Deployment Settings
-
-[vercel.json](vercel.json) is preconfigured for Vite SPA routing and immutable font caching. When importing `EdlaAbhishek/DashBoard-UI` into Vercel, confirm:
-
-| Setting | Value |
-| --- | --- |
-| **Framework Preset** | `Vite` |
-| **Root Directory** | `./` |
-| **Install Command** | `npm install` |
-| **Build Command** | `npm run build` |
-| **Output Directory** | `dist` |
-| **Production Branch** | `main` |
-| **Environment Variables** | None required |
