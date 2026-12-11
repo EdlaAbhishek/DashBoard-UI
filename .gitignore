@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build output and caches
+dist/
+dist-ssr/
+.vite/
+tsconfig.tsbuildinfo
+*.local
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Local agent skills and verification artifacts
+.agents/
+.impeccable/
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+*.log
