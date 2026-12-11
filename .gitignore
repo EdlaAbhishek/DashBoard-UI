@@ -16,6 +16,8 @@ tsconfig.tsbuildinfo
 # Local agent skills and verification artifacts
 .agents/
 .impeccable/
+brag-output/
+skills-lock.json
 
 # OS and editor metadata
 .DS_Store
