@@ -30,6 +30,7 @@ Available scripts:
 
 ```text
 ├── docs/
+│   ├── demo/                        # 20s motion graphics demo (MP4 + poster)
 │   └── screenshots/                 # Desktop & mobile verification captures
 ├── public/
 │   ├── fonts/                       # Self-hosted Public Sans & JetBrains Mono
@@ -58,6 +59,10 @@ Available scripts:
 ## 02 · Proof It Works
 
 > **Live Link:** _Add your deployed Vercel URL here after importing the repo_
+
+- **Motion Demo Video (`20s`, `1920×1080`):** [Watch `cadence-studio-demo.mp4`](docs/demo/cadence-studio-demo.mp4)
+
+[![Watch Cadence Studio 20s demo video](docs/demo/cadence-studio-poster.jpg)](docs/demo/cadence-studio-demo.mp4)
 
 | Desktop Overview (`1440×900`) | Cue Inspector & Prompt Copy | Mobile Responsive (`390×844`) |
 | --- | --- | --- |
