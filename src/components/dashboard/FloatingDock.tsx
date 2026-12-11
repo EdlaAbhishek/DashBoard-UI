@@ -13,24 +13,24 @@ import {
   Sun,
   TriangleAlert,
 } from 'lucide-react';
-import { FilterState, MessageTone, ReleaseMessage, ThemeMode } from '@/types/release';
+import { FilterState, MessageTone, StudioMessage, ThemeMode } from '@/types/studio';
 import { AnimatedList, MessageCard } from '@/components/ui/animated-list';
 import { BACK, EXPO } from '@/components/ui/corbel-primitives';
 
 interface FloatingDockProps {
-  horizon: FilterState['horizon'];
+  phase: FilterState['phase'];
   theme: ThemeMode;
   bellOpen: boolean;
   unreadCount: number;
-  messages: ReleaseMessage[];
+  messages: StudioMessage[];
   started: boolean;
   onShowAll: () => void;
-  onToggleUpcoming: () => void;
-  onOpenSchedule: () => void;
+  onToggleActivePhase: () => void;
+  onOpenModal: () => void;
   onToggleBell: () => void;
   onReplaySplash: () => void;
   onToggleTheme: (trigger: HTMLElement | null) => void;
-  onSelectMessageRelease: (releaseId: string) => void;
+  onSelectMessageCue: (cueId: string) => void;
 }
 
 const MESSAGE_TONE_META: Record<MessageTone, { bg: string; renderIcon: () => ReactNode }> = {
@@ -41,19 +41,19 @@ const MESSAGE_TONE_META: Record<MessageTone, { bg: string; renderIcon: () => Rea
 };
 
 export function FloatingDock({
-  horizon,
+  phase,
   theme,
   bellOpen,
   unreadCount,
   messages,
   started,
   onShowAll,
-  onToggleUpcoming,
-  onOpenSchedule,
+  onToggleActivePhase,
+  onOpenModal,
   onToggleBell,
   onReplaySplash,
   onToggleTheme,
-  onSelectMessageRelease,
+  onSelectMessageCue,
 }: FloatingDockProps) {
   return (
     <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center">
@@ -67,24 +67,24 @@ export function FloatingDock({
       >
         <button
           type="button"
-          aria-current={horizon === 'all' ? 'page' : undefined}
-          aria-label="All releases"
+          aria-current={phase === 'all' ? 'page' : undefined}
+          aria-label="All shots and cues"
           onClick={onShowAll}
           className="cb-dock-btn"
         >
           <Layers size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span className="cb-tipr">All releases</span>
+          <span className="cb-tipr">All cues</span>
         </button>
 
         <button
           type="button"
-          aria-current={horizon === 'upcoming' ? 'page' : undefined}
-          aria-label="Upcoming releases"
-          onClick={onToggleUpcoming}
+          aria-current={phase === 'active' ? 'page' : undefined}
+          aria-label="In pipeline cues"
+          onClick={onToggleActivePhase}
           className="cb-dock-btn"
         >
           <CalendarClock size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span className="cb-tipr">Upcoming</span>
+          <span className="cb-tipr">In pipeline</span>
         </button>
 
         <span
@@ -94,17 +94,17 @@ export function FloatingDock({
 
         <button
           type="button"
-          aria-label="Add new release"
-          onClick={onOpenSchedule}
+          aria-label="Add new shot or cue"
+          onClick={onOpenModal}
           className="cb-dock-btn"
         >
           <Plus size={18} strokeWidth={1.9} aria-hidden="true" />
-          <span className="cb-tipr">New release</span>
+          <span className="cb-tipr">New cue</span>
         </button>
 
         <button
           type="button"
-          aria-label="Release updates and messages"
+          aria-label="Studio updates and notes"
           aria-expanded={bellOpen}
           aria-haspopup="dialog"
           onClick={onToggleBell}
@@ -117,7 +117,7 @@ export function FloatingDock({
               aria-hidden="true"
             />
           )}
-          <span className="cb-tipr">Updates</span>
+          <span className="cb-tipr">Studio feed</span>
         </button>
 
         <button
@@ -157,7 +157,7 @@ export function FloatingDock({
             <div className="absolute bottom-[calc(100%+12px)] left-1/2 w-[min(360px,calc(100vw-24px))] -translate-x-1/2 lg:bottom-auto lg:left-[calc(100%+14px)] lg:top-1/2 lg:translate-x-0 lg:-translate-y-1/2">
               <motion.div
                 role="dialog"
-                aria-label="Release updates"
+                aria-label="Studio feed"
                 className="cb-float overflow-hidden rounded-[22px] p-3.5 text-[var(--cb-text)]"
                 initial={{ opacity: 0, scale: 0.95, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -165,9 +165,9 @@ export function FloatingDock({
                 transition={{ duration: 0.3, ease: BACK }}
               >
                 <div className="mb-3 flex items-center justify-between px-1">
-                  <b className="text-[14px] font-bold">Release updates</b>
+                  <b className="text-[14px] font-bold">Studio feed</b>
                   <span className="cb-faint text-[11.5px] font-medium">
-                    {messages.length} messages
+                    {messages.length} updates
                   </span>
                 </div>
                 <AnimatedList delay={550}>
@@ -182,9 +182,7 @@ export function FloatingDock({
                         icon={toneMeta.renderIcon()}
                         iconBg={toneMeta.bg}
                         onClick={
-                          msg.releaseId
-                            ? () => onSelectMessageRelease(msg.releaseId!)
-                            : undefined
+                          msg.cueId ? () => onSelectMessageCue(msg.cueId!) : undefined
                         }
                       />
                     );

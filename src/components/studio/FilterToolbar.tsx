@@ -1,64 +1,59 @@
 import { RefObject } from 'react';
 import { ChevronDown, RotateCcw, Search, X } from 'lucide-react';
-import { PLATFORMS, STATUS_META } from '@/data/releases';
-import { FilterState, ReleasePlatform, ReleaseStatus } from '@/types/release';
+import { STATUS_META, TRACKS } from '@/data/cues';
+import { CueStatus, FilterState, StudioTrack } from '@/types/studio';
 import { Segmented } from '@/components/ui/corbel-primitives';
 
 interface FilterToolbarProps {
   counts: {
     all: number;
-    upcoming: number;
-    past: number;
+    active: number;
+    delivered: number;
   };
   filters: FilterState;
   searchRef: RefObject<HTMLInputElement | null>;
-  onChangeHorizon: (horizon: FilterState['horizon']) => void;
+  onChangePhase: (phase: FilterState['phase']) => void;
   onChangeStatus: (status: FilterState['status']) => void;
-  onChangePlatform: (platform: FilterState['platform']) => void;
+  onChangeTrack: (track: FilterState['track']) => void;
   onChangeQuery: (query: string) => void;
   onResetFilters: () => void;
 }
 
-const HORIZON_ITEMS: { id: FilterState['horizon']; label: string }[] = [
+const PHASE_ITEMS: { id: FilterState['phase']; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'past', label: 'Past' },
+  { id: 'active', label: 'In Pipeline' },
+  { id: 'delivered', label: 'Delivered' },
 ];
 
-const STATUS_OPTIONS: ReleaseStatus[] = [
-  'in-progress',
-  'upcoming',
-  'delayed',
-  'released',
-];
+const STATUS_OPTIONS: CueStatus[] = ['in-progress', 'queued', 'needs-fix', 'approved'];
 
 export function FilterToolbar({
   counts,
   filters,
   searchRef,
-  onChangeHorizon,
+  onChangePhase,
   onChangeStatus,
-  onChangePlatform,
+  onChangeTrack,
   onChangeQuery,
   onResetFilters,
 }: FilterToolbarProps) {
   const hasActiveFilters =
-    filters.horizon !== 'all' ||
+    filters.phase !== 'all' ||
     filters.status !== 'all' ||
-    filters.platform !== 'all' ||
+    filters.track !== 'all' ||
     filters.query.trim().length > 0;
 
   return (
     <div
       className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cb-line)] px-5 py-4 max-sm:px-4"
       role="search"
-      aria-label="Filter releases"
+      aria-label="Filter shots and audio cues"
     >
-      <Segmented<FilterState['horizon']>
-        label="Show releases"
-        value={filters.horizon}
-        onChange={onChangeHorizon}
-        items={HORIZON_ITEMS}
+      <Segmented<FilterState['phase']>
+        label="Show cues"
+        value={filters.phase}
+        onChange={onChangePhase}
+        items={PHASE_ITEMS}
         counts={counts}
       />
 
@@ -75,8 +70,8 @@ export function FilterToolbar({
             className="cb-input pl-9 pr-8 text-[13.5px]"
             value={filters.query}
             onChange={(e) => onChangeQuery(e.target.value)}
-            placeholder="Search releases..."
-            aria-label="Search releases"
+            placeholder="Search shots, cues, prompts..."
+            aria-label="Search shots, cues, or prompts"
           />
           {filters.query && (
             <button
@@ -94,7 +89,7 @@ export function FilterToolbar({
           <select
             className="cb-select"
             value={filters.status}
-            onChange={(e) => onChangeStatus(e.target.value as 'all' | ReleaseStatus)}
+            onChange={(e) => onChangeStatus(e.target.value as 'all' | CueStatus)}
             aria-label="Filter by status"
           >
             <option value="all">All statuses</option>
@@ -114,14 +109,14 @@ export function FilterToolbar({
         <div className="relative inline-flex items-center">
           <select
             className="cb-select"
-            value={filters.platform}
-            onChange={(e) => onChangePlatform(e.target.value as 'all' | ReleasePlatform)}
-            aria-label="Filter by platform"
+            value={filters.track}
+            onChange={(e) => onChangeTrack(e.target.value as 'all' | StudioTrack)}
+            aria-label="Filter by studio track"
           >
-            <option value="all">All platforms</option>
-            {PLATFORMS.map((p) => (
-              <option key={p} value={p}>
-                {p}
+            <option value="all">All tracks</option>
+            {TRACKS.map((track) => (
+              <option key={track} value={track}>
+                {track}
               </option>
             ))}
           </select>

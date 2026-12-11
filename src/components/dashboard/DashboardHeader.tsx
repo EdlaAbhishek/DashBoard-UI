@@ -1,21 +1,21 @@
 import { motion } from 'motion/react';
-import { Plus, Rocket } from 'lucide-react';
+import { Clapperboard, Plus } from 'lucide-react';
 import { PALETTES } from '@/data/dashboard';
-import { PaletteId } from '@/types/release';
+import { PaletteId } from '@/types/studio';
 import { EXPO } from '@/components/ui/corbel-primitives';
 
 interface DashboardHeaderProps {
   palette: PaletteId;
   started: boolean;
   onSelectPalette: (palette: PaletteId) => void;
-  onOpenSchedule: () => void;
+  onOpenModal: () => void;
 }
 
 export function DashboardHeader({
   palette,
   started,
   onSelectPalette,
-  onOpenSchedule,
+  onOpenModal,
 }: DashboardHeaderProps) {
   return (
     <motion.header
@@ -26,11 +26,11 @@ export function DashboardHeader({
     >
       <div className="flex items-center gap-3">
         <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
-          <Rocket size={18} strokeWidth={1.9} aria-hidden="true" />
+          <Clapperboard size={18} strokeWidth={1.9} aria-hidden="true" />
         </span>
         <div className="grid leading-tight">
           <b className="text-[17px] font-bold tracking-[-0.02em]">Cadence</b>
-          <small className="cb-muted text-[12px]">Release Tracker</small>
+          <small className="cb-muted text-[12px]">Film &amp; Music Studio</small>
         </div>
       </div>
 
@@ -66,9 +66,9 @@ export function DashboardHeader({
           })}
         </div>
 
-        <button type="button" className="cb-btn cb-btn-ink" onClick={onOpenSchedule}>
+        <button type="button" className="cb-btn cb-btn-ink" onClick={onOpenModal}>
           <Plus size={16} aria-hidden="true" />
-          <span>New release</span>
+          <span>New cue</span>
         </button>
       </div>
     </motion.header>

@@ -1,17 +1,17 @@
-# Cadence — Release Tracker Dashboard
+# Cadence Studio — AI Film & Music Production Queue
 
-A focused, readable release tracker dashboard for monitoring **upcoming** and **past** product releases across **Web**, **iOS**, **Android**, and **API** platforms.
+A fast, tactile studio queue built for an **AI film and music studio** to track shots, music stems, voice/foley layers, and final masters—complete with one-click prompt reuse, QC checklists, and persistent browser storage.
 
 ---
 
 ## 01 · The Code & How to Run It
 
 ### What It Does
-- **At-a-glance status tiles:** Filter instantly by clicking `Upcoming`, `In Progress`, `Delayed`, or `Released` summary cards with animated counters.
-- **Fast multi-axis filtering:** Switch between `All`, `Upcoming`, and `Past` timelines, filter by status or platform, and search with the `/` keyboard shortcut.
-- **Interactive release inspector:** Click any row to open the slide-over drawer, track rollout stage progress, toggle QA checklist items, and update release status.
-- **Schedule releases & live activity:** Add new releases via modal (`+ New release`) and track updates inside the animated updates popover and toast alerts.
-- **Theme & palette controls:** Switch between `Pastel`, `Mono`, `Ocean`, and `Sage` palettes, toggle light/dark mode with a view transition, or replay the opening splash intro from the dock.
+- **At-a-glance pipeline overview:** Filter instantly across `Queued`, `In Progress`, `Needs Fix`, and `Approved` studio tiles with live animated counters.
+- **Multi-axis filtering by track & stage:** Switch between `All`, `In Pipeline`, and `Delivered`, filter across `Film`, `Music`, `Voice`, and `Master` tracks, or search shots, cues, projects, and prompts using the `/` shortcut.
+- **One-click prompt & mix recipe reuse:** Open any shot or audio cue in the slide-over inspector drawer to copy its exact generation prompt or mastering settings (`Veo 3`, `Kling 2.1`, `Suno v4.5`, `ElevenLabs v3`, `DaVinci + Ozone 11`) cleanly to your clipboard.
+- **Interactive studio QC & status flow:** Check off frame/audio QC items, update stage status with toast alerts and an animated studio activity feed, and save new shots or cues—all persisted in `localStorage`.
+- **Theme & palette controls:** Switch between `Pastel`, `Mono`, `Ocean`, and `Sage` palettes, flip light/dark mode with a smooth circular view transition, or replay the SVG ink-wipe opening splash.
 
 ### Run Locally
 
@@ -37,10 +37,10 @@ Available scripts:
 ├── src/
 │   ├── components/
 │   │   ├── dashboard/               # DashboardHeader, FloatingDock, StatusSummaryGrid
-│   │   ├── releases/                # FilterToolbar, ReleaseTable, ReleaseInspector, ScheduleModal, StatusPill
+│   │   ├── studio/                  # FilterToolbar, CueTable, CueInspector, NewCueModal, StatusPill
 │   │   └── ui/                      # Toast, AnimatedList/MessageCard, Corbel primitives, DashboardOpeningSplash
-│   ├── data/                        # Palette presets & release seed data
-│   ├── lib/                         # Utility helpers (cn)
+│   ├── data/                        # Palette presets and AI film/music cue seed data
+│   ├── lib/                         # Classname helper (cn) & versioned localStorage persistence
 │   ├── styles/                      # Design tokens (tokens.css) & Tailwind component rules (app.css)
 │   ├── types/                       # Shared TypeScript interfaces
 │   ├── App.tsx
@@ -59,45 +59,26 @@ Available scripts:
 
 > **Live Link:** _Add your deployed Vercel URL here after importing the repo_
 
-| Desktop Overview (`1440×900`) | Release Inspector Drawer | Mobile Responsive (`390×844`) |
+| Desktop Overview (`1440×900`) | Cue Inspector & Prompt Copy | Mobile Responsive (`390×844`) |
 | --- | --- | --- |
-| ![Cadence desktop overview](docs/screenshots/desktop-overview.png) | ![Cadence release inspector drawer](docs/screenshots/desktop-inspector.png) | ![Cadence mobile overview](docs/screenshots/mobile-overview.png) |
+| ![Cadence Studio desktop overview](docs/screenshots/desktop-overview.png) | ![Cadence Studio cue inspector drawer](docs/screenshots/desktop-inspector.png) | ![Cadence Studio mobile overview](docs/screenshots/mobile-overview.png) |
 
 ---
 
 ## 03 · My Thinking
 
 ### How I Built It
-I built Cadence as a modular **React 19 + TypeScript + Vite** SPA styled with **Tailwind CSS v4** and semantic CSS variables (`src/styles/tokens.css` and `src/styles/app.css`). Splitting the codebase into `dashboard/`, `releases/`, and `ui/` layers keeps state flow simple in `src/App.tsx`—with single-pass `useMemo` count derivation, stable `useCallback` handlers, and `motion/react` (`LazyMotion`) animations—while allowing instant runtime switching across four palettes and light/dark themes.
+I built **Cadence Studio** using **React 19, TypeScript, Vite 6, Tailwind CSS v4, Motion (`motion/react`), and Lucide Icons** in a **shadcn-style** modular architecture (`dashboard/`, `studio/`, and `ui/`). State changes persist automatically via versioned `localStorage` (`src/lib/storage.ts`), while CSS custom properties (`src/styles/tokens.css` & `app.css`) power four palettes and light/dark view transitions without re-rendering layout styles.
+
+I developed and verified the application inside **Antigravity** using specialized agent skills—including **Impeccable** (design review, contrast, and live desktop/mobile checks), **Emil Design Eng** (micro-interaction and scroll polish), **shadcn** & **UI Styling** (component structure and design tokens), **Accessibility**, and **Vercel React Best Practices** (single-pass state counts, stable callbacks, and versioned storage).
 
 ### UI/UX Choices Made
-- **Clarity before complexity:** Instead of crowding the screen with dense charts, the top workspace leads with four color-coded status tiles that act directly as one-click filters above a scannable release list.
-- **Inspect details without losing context:** Clicking a release opens a slide-over drawer (`Sheet`) containing the 3-stage rollout progress bar, interactive checklist items, release notes, and status controls—with scroll containment (`overscroll-contain`), focus restoration, and `Escape` / `/` keyboard shortcuts.
-- **Purposeful motion:** Added an SVG ink-wipe opening splash (`DashboardOpeningSplash`, replayable from the dock), animated count-ups, an `AnimatedList` updates feed, and toast confirmations—all honoring `prefers-reduced-motion`.
-- **Responsive ergonomics:** Paired self-hosted `Public Sans` and `JetBrains Mono` (`tabular-nums`) typography with a floating navigation pill that shifts smoothly from a desktop left rail to a thumb-reachable mobile bottom dock.
-
-### Tools Used
-- **Core Stack:** React 19, TypeScript, Vite 6, Tailwind CSS v4
-- **Motion & Icons:** Motion (`motion/react`), Lucide Icons (`lucide-react`)
-- **Tooling & QA:** Chrome Headless / DevTools Protocol screenshots (desktop & mobile), automated UI/accessibility linting, and `vercel.json` SPA routing config
+- **Built to save studio time without visual clutter:** AI film and music crews waste minutes digging through chats for exact camera prompts, BPM targets, or LUFS specs. Keeping a scannable queue up front and placing a **Copy prompt** recipe + interactive QC checklist inside a slide-over inspector drawer solves the problem in two clicks.
+- **Clarity in one glance:** Four color-coded pastel tiles (`Queued`, `In Progress`, `Needs Fix`, `Approved`) act directly as one-click filters while clearly highlighting blocked lip-sync or flicker takes.
+- **Smooth drawers & keyboard flow:** Locked background scroll behind the inspector/modal (`overscroll-contain`), added `/` quick search and `Escape` dismissal, and kept scroll performance isolated from animated backdrop gradients.
+- **Intentional motion:** Used an SVG ink-wipe opening splash (`CADENCE STUDIO`, replayable from the dock), animated counters, and an `AnimatedList` studio feed while respecting `prefers-reduced-motion`.
 
 ### What I'd Add Next
-1. **Live integrations:** Connect GitHub Releases, Linear, or Jira webhooks with persistent storage instead of local in-memory state.
-2. **Shareable views & exports:** Sync active filters to URL query params (`?horizon=upcoming&platform=iOS`) and add Markdown/CSV changelog export.
-3. **Team sign-offs & conflict alerts:** Support multi-reviewer checklist approvals and highlight overlapping release dates targeting the same platform.
-
----
-
-## Vercel Deployment Settings
-
-[vercel.json](vercel.json) is preconfigured for Vite SPA routing and immutable font caching. When importing `EdlaAbhishek/DashBoard-UI` into Vercel, confirm:
-
-| Setting | Value |
-| --- | --- |
-| **Framework Preset** | `Vite` |
-| **Root Directory** | `./` |
-| **Install Command** | `npm install` |
-| **Build Command** | `npm run build` |
-| **Output Directory** | `dist` |
-| **Production Branch** | `main` |
-| **Environment Variables** | None required |
+1. **Asset previews & waveform/frame thumbnails:** Inline video frame scrubs and waveform playback right inside the inspector drawer.
+2. **Cloud project sync & webhooks:** Connect Runway/Veo/Suno render completion webhooks and shared team storage so edits sync live across producers.
+3. **Exportable call sheets:** One-click Markdown/CSV delivery sheet generation for client sign-offs and edit-bin handoffs.

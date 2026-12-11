@@ -1,4 +1,4 @@
-import { FilterState, PaletteOption, ReleaseMessage } from '@/types/release';
+import { FilterState, PaletteOption, StudioMessage } from '@/types/studio';
 
 export const PALETTES: PaletteOption[] = [
   { id: 'pastel', label: 'Pastel', color: '#a9d2f1', splashBg: '#14202a', splashAccent: '#a9d2f1' },
@@ -8,34 +8,34 @@ export const PALETTES: PaletteOption[] = [
 ];
 
 export const DEFAULT_FILTERS: FilterState = {
-  horizon: 'all',
+  phase: 'all',
   status: 'all',
-  platform: 'all',
+  track: 'all',
   query: '',
 };
 
-export const INITIAL_MESSAGES: ReleaseMessage[] = [
+export const INITIAL_MESSAGES: StudioMessage[] = [
   {
     id: 'm1',
-    releaseId: 'rel-5',
-    title: 'v2.7.0 released to Web',
-    description: 'Activity Drawer & Quick Preview is live for all users.',
+    cueId: 'cue-5',
+    title: 'MST-01 · v2 approved for delivery',
+    description: 'Glass Horizon 30s cut locked at 4K + -14 LUFS.',
     time: '3d ago',
     tone: 'up',
   },
   {
     id: 'm2',
-    releaseId: 'rel-2',
-    title: 'v1.9.4 marked delayed',
-    description: 'Waiting on expired token fix before final verification.',
+    cueId: 'cue-2',
+    title: 'VO-02 · v4 flagged Needs Fix',
+    description: '180ms lip-sync drift spotted at line three in Neon Monsoon.',
     time: '2h ago',
     tone: 'down',
   },
   {
     id: 'm3',
-    releaseId: 'rel-1',
-    title: 'v2.8.0 rollout in progress',
-    description: 'Instant Search & Saved Filters is rolling out on Web.',
+    cueId: 'cue-1',
+    title: 'SH-04 · v3 rendering in 4K',
+    description: 'Rain-Soaked Alley pass 3 is converting cleanly on Veo 3.',
     time: '12m ago',
     tone: 'warn',
   },

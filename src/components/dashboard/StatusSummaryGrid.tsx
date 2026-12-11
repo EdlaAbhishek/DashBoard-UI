@@ -1,48 +1,48 @@
 import { motion } from 'motion/react';
 import { Activity, CheckCircle2, Clock, TriangleAlert, type LucideIcon } from 'lucide-react';
-import { FilterState, ReleaseStatus } from '@/types/release';
+import { CueStatus, FilterState } from '@/types/studio';
 import { BACK, Count } from '@/components/ui/corbel-primitives';
 
 interface StatusSummaryGridProps {
-  counts: Record<ReleaseStatus, number>;
+  counts: Record<CueStatus, number>;
   activeStatus: FilterState['status'];
   started: boolean;
-  onToggleStatus: (status: ReleaseStatus) => void;
+  onToggleStatus: (status: CueStatus) => void;
 }
 
 const SUMMARY_TILES: {
-  status: ReleaseStatus;
+  status: CueStatus;
   tone: 'sky' | 'lemon' | 'coral' | 'mint';
   label: string;
   subtitle: string;
   icon: LucideIcon;
 }[] = [
   {
-    status: 'upcoming',
+    status: 'queued',
     tone: 'sky',
-    label: 'Upcoming',
-    subtitle: 'Planned next',
+    label: 'Queued',
+    subtitle: 'Ready to generate',
     icon: Clock,
   },
   {
     status: 'in-progress',
     tone: 'lemon',
     label: 'In Progress',
-    subtitle: 'Rolling out now',
+    subtitle: 'Rendering & mixing',
     icon: Activity,
   },
   {
-    status: 'delayed',
+    status: 'needs-fix',
     tone: 'coral',
-    label: 'Delayed',
-    subtitle: 'Needs attention',
+    label: 'Needs Fix',
+    subtitle: 'Artifact or sync issue',
     icon: TriangleAlert,
   },
   {
-    status: 'released',
+    status: 'approved',
     tone: 'mint',
-    label: 'Released',
-    subtitle: 'Live in production',
+    label: 'Approved',
+    subtitle: 'Locked for final cut',
     icon: CheckCircle2,
   },
 ];
@@ -55,7 +55,7 @@ export function StatusSummaryGrid({
 }: StatusSummaryGridProps) {
   return (
     <section
-      aria-label="Release counts by status"
+      aria-label="Shot and cue counts by status"
       className="grid grid-cols-2 gap-4 max-sm:gap-2.5 lg:grid-cols-4"
     >
       {SUMMARY_TILES.map((tile, i) => {

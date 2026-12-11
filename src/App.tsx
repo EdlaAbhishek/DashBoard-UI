@@ -1,27 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { domAnimation, LazyMotion, MotionConfig, motion, useReducedMotion } from 'motion/react';
+import { INITIAL_CUES, STATUS_META } from '@/data/cues';
 import { DEFAULT_FILTERS, INITIAL_MESSAGES, PALETTES } from '@/data/dashboard';
-import { INITIAL_RELEASES, STATUS_META } from '@/data/releases';
 import {
+  loadStoredCues,
+  loadStudioPrefs,
+  saveStoredCues,
+  saveStudioPrefs,
+} from '@/lib/storage';
+import {
+  CueCounts,
+  CueStatus,
   FilterState,
   MessageTone,
   PaletteId,
-  Release,
-  ReleaseCounts,
-  ReleaseMessage,
-  ReleaseStatus,
+  StudioCue,
+  StudioMessage,
   ThemeMode,
-} from '@/types/release';
+} from '@/types/studio';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { FloatingDock } from '@/components/dashboard/FloatingDock';
 import { StatusSummaryGrid } from '@/components/dashboard/StatusSummaryGrid';
-import { FilterToolbar } from '@/components/releases/FilterToolbar';
-import { ReleaseInspector } from '@/components/releases/ReleaseInspector';
-import { ReleaseTable } from '@/components/releases/ReleaseTable';
-import { ScheduleModal } from '@/components/releases/ScheduleModal';
+import { CueInspector } from '@/components/studio/CueInspector';
+import { CueTable } from '@/components/studio/CueTable';
+import { FilterToolbar } from '@/components/studio/FilterToolbar';
+import { NewCueModal } from '@/components/studio/NewCueModal';
 import { BACK, EXPO, Land } from '@/components/ui/corbel-primitives';
-import { MaskedHeading } from '@/components/ui/dashboard-opening-splash';
-import { DashboardOpeningSplash } from '@/components/ui/dashboard-opening-splash';
+import {
+  DashboardOpeningSplash,
+  MaskedHeading,
+} from '@/components/ui/dashboard-opening-splash';
 import { Toast, ToastMessage } from '@/components/ui/Toast';
 
 export function App() {
@@ -29,28 +37,37 @@ export function App() {
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const [theme, setTheme] = useState<ThemeMode>('light');
-  const [palette, setPalette] = useState<PaletteId>('pastel');
-  const [releases, setReleases] = useState<Release[]>(INITIAL_RELEASES);
+  const initialPrefs = useMemo(() => loadStudioPrefs(), []);
+  const [theme, setTheme] = useState<ThemeMode>(initialPrefs.theme);
+  const [palette, setPalette] = useState<PaletteId>(initialPrefs.palette);
+  const [cues, setCues] = useState<StudioCue[]>(() => loadStoredCues(INITIAL_CUES));
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [bellOpen, setBellOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(INITIAL_MESSAGES.length);
-  const [messages, setMessages] = useState<ReleaseMessage[]>(INITIAL_MESSAGES);
+  const [messages, setMessages] = useState<StudioMessage[]>(INITIAL_MESSAGES);
   const [introStarted, setIntroStarted] = useState(false);
   const [splashKey, setSplashKey] = useState(0);
 
-  const releasesRef = useRef(releases);
-  releasesRef.current = releases;
+  const cuesRef = useRef(cues);
+  cuesRef.current = cues;
+
+  useEffect(() => {
+    saveStoredCues(cues);
+  }, [cues]);
+
+  useEffect(() => {
+    saveStudioPrefs({ theme, palette });
+  }, [theme, palette]);
 
   const effectiveStarted = introStarted || Boolean(reduce);
   const activePaletteMeta = PALETTES.find((p) => p.id === palette) ?? PALETTES[0];
 
   const handleCloseInspector = useCallback(() => setSelectedId(null), []);
-  const handleCloseSchedule = useCallback(() => setIsScheduleOpen(false), []);
-  const handleOpenSchedule = useCallback(() => setIsScheduleOpen(true), []);
+  const handleCloseModal = useCallback(() => setIsModalOpen(false), []);
+  const handleOpenModal = useCallback(() => setIsModalOpen(true), []);
   const handleSplashOpen = useCallback(() => setIntroStarted(true), []);
   const handleResetFilters = useCallback(() => setFilters(DEFAULT_FILTERS), []);
 
@@ -61,12 +78,12 @@ export function App() {
   }, []);
 
   const pushToast = useCallback(
-    (title: string, description: string, releaseId?: string, tone: MessageTone = 'up') => {
+    (title: string, description: string, cueId?: string, tone: MessageTone = 'up') => {
       const id = `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
       setToasts((prev) => [...prev.slice(-2), { id, title, description }]);
       setMessages((prev) => [
         ...prev.slice(-5),
-        { id: `msg-${id}`, releaseId, title, description, time: 'Just now', tone },
+        { id: `msg-${id}`, cueId, title, description, time: 'Just now', tone },
       ]);
       setUnreadCount((c) => c + 1);
       window.setTimeout(() => {
@@ -116,45 +133,45 @@ export function App() {
     [theme, reduce],
   );
 
-  const releaseCounts = useMemo<ReleaseCounts>(() => {
-    const counts: ReleaseCounts = {
-      total: releases.length,
-      horizon: { upcoming: 0, past: 0 },
-      status: { upcoming: 0, 'in-progress': 0, delayed: 0, released: 0 },
+  const cueCounts = useMemo<CueCounts>(() => {
+    const counts: CueCounts = {
+      total: cues.length,
+      phase: { active: 0, delivered: 0 },
+      status: { queued: 0, 'in-progress': 0, 'needs-fix': 0, approved: 0 },
     };
 
-    for (const item of releases) {
-      counts.horizon[item.horizon] += 1;
+    for (const item of cues) {
+      counts.phase[item.phase] += 1;
       counts.status[item.status] += 1;
     }
 
     return counts;
-  }, [releases]);
+  }, [cues]);
 
-  const filteredReleases = useMemo(() => {
+  const filteredCues = useMemo(() => {
     const q = filters.query.trim().toLowerCase();
 
-    const list = releases.filter((item) => {
-      if (filters.horizon !== 'all' && item.horizon !== filters.horizon) return false;
+    const list = cues.filter((item) => {
+      if (filters.phase !== 'all' && item.phase !== filters.phase) return false;
       if (filters.status !== 'all' && item.status !== filters.status) return false;
-      if (filters.platform !== 'all' && item.platform !== filters.platform) return false;
+      if (filters.track !== 'all' && item.track !== filters.track) return false;
       if (q) {
-        const haystack = `${item.version} ${item.title} ${item.summary} ${item.platform} ${item.lead}`.toLowerCase();
+        const haystack = `${item.code} ${item.project} ${item.title} ${item.summary} ${item.track} ${item.engine} ${item.owner} ${item.prompt}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
     });
 
     return [...list].sort((a, b) => {
-      if (a.horizon !== b.horizon) return a.horizon === 'upcoming' ? -1 : 1;
-      if (a.horizon === 'upcoming') return a.date.localeCompare(b.date);
-      return b.date.localeCompare(a.date);
+      if (a.phase !== b.phase) return a.phase === 'active' ? -1 : 1;
+      if (a.phase === 'active') return a.dueDate.localeCompare(b.dueDate);
+      return b.dueDate.localeCompare(a.dueDate);
     });
-  }, [releases, filters]);
+  }, [cues, filters]);
 
-  const selectedRelease = useMemo(
-    () => releases.find((r) => r.id === selectedId) ?? null,
-    [releases, selectedId],
+  const selectedCue = useMemo(
+    () => cues.find((c) => c.id === selectedId) ?? null,
+    [cues, selectedId],
   );
 
   useEffect(() => {
@@ -165,21 +182,21 @@ export function App() {
         target?.tagName === 'TEXTAREA' ||
         target?.tagName === 'SELECT';
 
-      if (event.key === '/' && !inEditable && !isScheduleOpen && !bellOpen) {
+      if (event.key === '/' && !inEditable && !isModalOpen && !bellOpen) {
         event.preventDefault();
         searchRef.current?.focus();
         return;
       }
 
       if (event.key === 'Escape') {
-        if (isScheduleOpen) setIsScheduleOpen(false);
+        if (isModalOpen) setIsModalOpen(false);
         else if (bellOpen) setBellOpen(false);
         else if (selectedId) setSelectedId(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedId, isScheduleOpen, bellOpen]);
+  }, [selectedId, isModalOpen, bellOpen]);
 
   useEffect(() => {
     if (!bellOpen) return;
@@ -192,10 +209,10 @@ export function App() {
     return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [bellOpen]);
 
-  const handleToggleChecklist = useCallback((releaseId: string, itemId: string) => {
-    setReleases((prev) =>
+  const handleToggleChecklist = useCallback((cueId: string, itemId: string) => {
+    setCues((prev) =>
       prev.map((item) =>
-        item.id !== releaseId
+        item.id !== cueId
           ? item
           : {
               ...item,
@@ -208,39 +225,39 @@ export function App() {
   }, []);
 
   const handleUpdateStatus = useCallback(
-    (releaseId: string, nextStatus: ReleaseStatus) => {
-      const target = releasesRef.current.find((r) => r.id === releaseId);
-      setReleases((prev) =>
+    (cueId: string, nextStatus: CueStatus) => {
+      const target = cuesRef.current.find((c) => c.id === cueId);
+      setCues((prev) =>
         prev.map((item) => {
-          if (item.id !== releaseId) return item;
-          const nextHorizon = nextStatus === 'released' ? 'past' : 'upcoming';
+          if (item.id !== cueId) return item;
+          const nextPhase = nextStatus === 'approved' ? 'delivered' : 'active';
           return {
             ...item,
             status: nextStatus,
-            horizon: nextHorizon,
+            phase: nextPhase,
             relativeLabel:
-              nextStatus === 'released'
-                ? 'Released today'
+              nextStatus === 'approved'
+                ? 'Approved today'
                 : nextStatus === 'in-progress'
-                  ? 'Rolling out today'
-                  : nextStatus === 'delayed'
-                    ? 'Delayed'
-                    : 'Scheduled',
+                  ? 'Rendering today'
+                  : nextStatus === 'needs-fix'
+                    ? 'Needs Fix'
+                    : 'Queued',
           };
         }),
       );
 
       if (target) {
         const tone: MessageTone =
-          nextStatus === 'released'
+          nextStatus === 'approved'
             ? 'up'
-            : nextStatus === 'delayed'
+            : nextStatus === 'needs-fix'
               ? 'down'
               : nextStatus === 'in-progress'
                 ? 'warn'
                 : 'sky';
         pushToast(
-          `${target.version} · ${STATUS_META[nextStatus].label}`,
+          `${target.code} · ${STATUS_META[nextStatus].label}`,
           `${target.title} moved to ${STATUS_META[nextStatus].label.toLowerCase()}.`,
           target.id,
           tone,
@@ -250,32 +267,47 @@ export function App() {
     [pushToast],
   );
 
-  const handleCreateRelease = useCallback(
-    (newRelease: Release) => {
-      setReleases((prev) => [newRelease, ...prev]);
-      setSelectedId(newRelease.id);
+  const handleCreateCue = useCallback(
+    (newCue: StudioCue) => {
+      setCues((prev) => [newCue, ...prev]);
+      setSelectedId(newCue.id);
       pushToast(
-        `Added ${newRelease.version}`,
-        `${newRelease.title} scheduled for ${newRelease.dateLabel}.`,
-        newRelease.id,
+        `Added ${newCue.code}`,
+        `${newCue.title} queued for ${newCue.dateLabel}.`,
+        newCue.id,
         'sky',
       );
     },
     [pushToast],
   );
 
-  const toggleTileStatus = useCallback((status: ReleaseStatus) => {
+  const handleCopyPrompt = useCallback(
+    (cue: StudioCue) => {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(cue.prompt).catch(() => {});
+      }
+      pushToast(
+        `Copied prompt · ${cue.code}`,
+        `Ready to paste into ${cue.engine}.`,
+        cue.id,
+        'sky',
+      );
+    },
+    [pushToast],
+  );
+
+  const toggleTileStatus = useCallback((status: CueStatus) => {
     setFilters((prev) => ({
       ...prev,
-      horizon: 'all',
+      phase: 'all',
       status: prev.status === status ? 'all' : status,
     }));
   }, []);
 
-  const toggleUpcomingHorizon = useCallback(() => {
+  const toggleActivePhase = useCallback(() => {
     setFilters((prev) => ({
       ...prev,
-      horizon: prev.horizon === 'upcoming' ? 'all' : 'upcoming',
+      phase: prev.phase === 'active' ? 'all' : 'active',
       status: 'all',
     }));
   }, []);
@@ -285,8 +317,8 @@ export function App() {
     setUnreadCount(0);
   }, []);
 
-  const handleSelectMessageRelease = useCallback((releaseId: string) => {
-    setSelectedId(releaseId);
+  const handleSelectMessageCue = useCallback((cueId: string) => {
+    setSelectedId(cueId);
     setBellOpen(false);
   }, []);
 
@@ -305,9 +337,9 @@ export function App() {
         >
           <DashboardOpeningSplash
             key={splashKey}
-            tags={['RELEASE TRACKER', 'UPCOMING & PAST']}
+            tags={['AI FILM & MUSIC STUDIO', 'SHOT & CUE QUEUE']}
             primaryWord="CADENCE"
-            secondaryWord="RELEASES"
+            secondaryWord="STUDIO"
             inkBg={activePaletteMeta.splashBg}
             accentColor={activePaletteMeta.splashAccent}
             pageColor="#f4f2ed"
@@ -325,26 +357,26 @@ export function App() {
 
           <div className="relative mx-auto flex w-full max-w-[1360px] flex-col">
             <FloatingDock
-              horizon={filters.horizon}
+              phase={filters.phase}
               theme={theme}
               bellOpen={bellOpen}
               unreadCount={unreadCount}
               messages={messages}
               started={effectiveStarted}
               onShowAll={handleResetFilters}
-              onToggleUpcoming={toggleUpcomingHorizon}
-              onOpenSchedule={handleOpenSchedule}
+              onToggleActivePhase={toggleActivePhase}
+              onOpenModal={handleOpenModal}
               onToggleBell={handleToggleBell}
               onReplaySplash={handleReplaySplash}
               onToggleTheme={toggleTheme}
-              onSelectMessageRelease={handleSelectMessageRelease}
+              onSelectMessageCue={handleSelectMessageCue}
             />
 
             <DashboardHeader
               palette={palette}
               started={effectiveStarted}
               onSelectPalette={setPalette}
-              onOpenSchedule={handleOpenSchedule}
+              onOpenModal={handleOpenModal}
             />
 
             <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pb-28 sm:px-6 lg:pb-12 lg:pl-[100px] lg:pr-8">
@@ -353,7 +385,7 @@ export function App() {
                   <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] lg:text-[32px]">
                     <MaskedHeading
                       key={`title-${splashKey}`}
-                      text="Releases"
+                      text="Studio Queue"
                       started={effectiveStarted}
                       delay={0.08}
                     />
@@ -364,13 +396,13 @@ export function App() {
                     animate={effectiveStarted ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
                     transition={{ duration: 0.55, ease: EXPO, delay: 0.16 }}
                   >
-                    Click any summary tile to filter, or click a release row to view its checklist.
+                    Click a status tile to filter, or open any shot or audio cue to copy its prompt and check QC.
                   </motion.p>
                 </div>
 
                 <motion.div
                   className="inline-flex h-[34px] items-center gap-2 rounded-full bg-[var(--cb-mint)] px-3.5 text-[13px] font-semibold text-[#14202a]"
-                  title="Active rollout status"
+                  title="Active rendering and mix queue"
                   initial={{ opacity: 0, scale: 0.94 }}
                   animate={effectiveStarted ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }}
                   transition={{ duration: 0.5, ease: BACK, delay: 0.18 }}
@@ -379,55 +411,61 @@ export function App() {
                     className="cb-ping relative size-[7px] rounded-full bg-current"
                     aria-hidden="true"
                   />
-                  <span>{releaseCounts.status['in-progress']} rolling out now</span>
+                  <span>{cueCounts.status['in-progress']} rendering now</span>
                 </motion.div>
               </div>
 
               <StatusSummaryGrid
-                counts={releaseCounts.status}
+                counts={cueCounts.status}
                 activeStatus={filters.status}
                 started={effectiveStarted}
                 onToggleStatus={toggleTileStatus}
               />
 
-              <Land i={2} started={effectiveStarted} className="cb-pane overflow-hidden" label="Release list">
+              <Land
+                i={2}
+                started={effectiveStarted}
+                className="cb-pane overflow-hidden"
+                label="Shot and cue queue"
+              >
                 <FilterToolbar
                   counts={{
-                    all: releaseCounts.total,
-                    upcoming: releaseCounts.horizon.upcoming,
-                    past: releaseCounts.horizon.past,
+                    all: cueCounts.total,
+                    active: cueCounts.phase.active,
+                    delivered: cueCounts.phase.delivered,
                   }}
                   filters={filters}
                   searchRef={searchRef}
-                  onChangeHorizon={(horizon) => setFilters((prev) => ({ ...prev, horizon }))}
+                  onChangePhase={(phase) => setFilters((prev) => ({ ...prev, phase }))}
                   onChangeStatus={(status) => setFilters((prev) => ({ ...prev, status }))}
-                  onChangePlatform={(platform) => setFilters((prev) => ({ ...prev, platform }))}
+                  onChangeTrack={(track) => setFilters((prev) => ({ ...prev, track }))}
                   onChangeQuery={(query) => setFilters((prev) => ({ ...prev, query }))}
                   onResetFilters={handleResetFilters}
                 />
 
-                <ReleaseTable
-                  releases={filteredReleases}
+                <CueTable
+                  cues={filteredCues}
                   filters={filters}
                   selectedId={selectedId}
-                  onSelectRelease={setSelectedId}
+                  onSelectCue={setSelectedId}
                   onResetFilters={handleResetFilters}
                 />
               </Land>
             </main>
           </div>
 
-          <ReleaseInspector
-            release={selectedRelease}
+          <CueInspector
+            cue={selectedCue}
             onClose={handleCloseInspector}
             onToggleChecklist={handleToggleChecklist}
             onUpdateStatus={handleUpdateStatus}
+            onCopyPrompt={handleCopyPrompt}
           />
 
-          <ScheduleModal
-            isOpen={isScheduleOpen}
-            onClose={handleCloseSchedule}
-            onCreateRelease={handleCreateRelease}
+          <NewCueModal
+            isOpen={isModalOpen}
+            onClose={handleCloseModal}
+            onCreateCue={handleCreateCue}
           />
 
           <Toast toasts={toasts} onDismiss={handleDismissToast} />
